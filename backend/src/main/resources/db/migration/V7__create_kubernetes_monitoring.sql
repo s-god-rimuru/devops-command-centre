@@ -1,0 +1,46 @@
+CREATE TABLE k8s_clusters (
+    cluster_id CHAR(36) NOT NULL PRIMARY KEY,
+    cluster_name VARCHAR(120) NOT NULL,
+    site VARCHAR(80) NOT NULL,
+    credential_hash CHAR(64) NOT NULL UNIQUE,
+    kubernetes_version VARCHAR(80),
+    status VARCHAR(16) NOT NULL DEFAULT 'UNKNOWN',
+    node_count INT NOT NULL DEFAULT 0,
+    ready_node_count INT NOT NULL DEFAULT 0,
+    namespace_count INT NOT NULL DEFAULT 0,
+    pod_count INT NOT NULL DEFAULT 0,
+    running_pod_count INT NOT NULL DEFAULT 0,
+    pending_pod_count INT NOT NULL DEFAULT 0,
+    failed_pod_count INT NOT NULL DEFAULT 0,
+    unhealthy_workload_count INT NOT NULL DEFAULT 0,
+    total_restarts BIGINT NOT NULL DEFAULT 0,
+    last_report_at TIMESTAMP(6) NULL,
+    registered_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    UNIQUE KEY uk_k8s_cluster_site_name (site, cluster_name),
+    INDEX idx_k8s_clusters_status (status),
+    INDEX idx_k8s_clusters_last_report (last_report_at)
+);
+
+CREATE TABLE k8s_cluster_snapshots (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    cluster_id CHAR(36) NOT NULL,
+    kubernetes_version VARCHAR(80),
+    node_count INT NOT NULL,
+    ready_node_count INT NOT NULL,
+    namespace_count INT NOT NULL,
+    pod_count INT NOT NULL,
+    running_pod_count INT NOT NULL,
+    pending_pod_count INT NOT NULL,
+    failed_pod_count INT NOT NULL,
+    unhealthy_workload_count INT NOT NULL,
+    total_restarts BIGINT NOT NULL,
+    nodes_json JSON NOT NULL,
+    workloads_json JSON NOT NULL,
+    pods_json JSON NOT NULL,
+    collected_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT fk_k8s_snapshots_cluster FOREIGN KEY (cluster_id)
+        REFERENCES k8s_clusters(cluster_id) ON DELETE CASCADE,
+    INDEX idx_k8s_snapshots_cluster_time (cluster_id, collected_at),
+    INDEX idx_k8s_snapshots_time (collected_at)
+);

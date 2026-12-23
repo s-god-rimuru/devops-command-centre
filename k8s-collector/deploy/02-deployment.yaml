@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dcc-k8s-collector
+  namespace: dcc-system
+  labels:
+    app.kubernetes.io/name: dcc-k8s-collector
+    app.kubernetes.io/part-of: devops-command-center
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dcc-k8s-collector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dcc-k8s-collector
+        app.kubernetes.io/part-of: devops-command-center
+    spec:
+      serviceAccountName: dcc-k8s-collector
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: collector
+          image: zot-poc.mig.in:5000/dcc/dcc-k8s-collector:0.2.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: health
+              containerPort: 8081
+              protocol: TCP
+          env:
+            - name: DCC_SERVER_URL
+              value: "https://REPLACE_WITH_DCC_API_HOST"
+            - name: DCC_POLL_INTERVAL
+              value: "30s"
+            - name: DCC_CLUSTER_ID
+              valueFrom:
+                secretKeyRef:
+                  name: dcc-k8s-collector-auth
+                  key: cluster-id
+            - name: DCC_CLUSTER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: dcc-k8s-collector-auth
+                  key: cluster-token
+          resources:
+            requests:
+              cpu: 25m
+              memory: 48Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
