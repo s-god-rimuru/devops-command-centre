@@ -23,6 +23,9 @@ import {
   GitBranch,
   Package,
   ExternalLink,
+  ShieldCheck,
+  ShieldAlert,
+  FileCode2,
 } from 'lucide-react'
 import './App.css'
 
@@ -297,6 +300,60 @@ interface ArgoApplication {
 interface ZotRepository { name: string }
 interface ZotTag { name: string; digest: string | null; mediaType: string | null }
 
+interface SupplyChainOverview {
+  totalScans: number
+  passedScans: number
+  warningScans: number
+  failedScans: number
+  criticalVulnerabilities: number
+  unverifiedSignatures: number
+  latestScannedAt: string | null
+}
+
+interface SupplyChainReport {
+  id: number
+  projectPath: string
+  projectUrl: string | null
+  pipelineId: number
+  pipelineUrl: string | null
+  commitSha: string | null
+  imageReference: string
+  imageDigest: string
+  scanStatus: 'PASS' | 'WARN' | 'FAIL'
+  criticalCount: number
+  highCount: number
+  mediumCount: number
+  lowCount: number
+  unknownCount: number
+  sbomFormat: string
+  sbomDigest: string
+  sbomComponentCount: number
+  sbomArtifactName: string
+  trivyArtifactName: string
+  signatureVerified: boolean
+  signatureVerificationMethod: string | null
+  signerIdentity: string | null
+  signatureIssuer: string | null
+  scannedAt: string
+  receivedAt: string | null
+}
+
+interface SupplyChainFinding {
+  id: number
+  vulnerabilityId: string
+  packageName: string
+  installedVersion: string | null
+  fixedVersion: string | null
+  severity: string
+  title: string | null
+  primaryUrl: string | null
+}
+
+interface SupplyChainReportDetail {
+  report: SupplyChainReport
+  findings: SupplyChainFinding[]
+}
+
 type Filter = 'ALL' | 'ONLINE' | 'OFFLINE'
 type HistoryHours = 1 | 6 | 24 | 168
 
@@ -329,15 +386,7 @@ function formatNetworkRate(bytesPerSecond: number) {
   if (bitsPerSecond >= 1_000) return `${(bitsPerSecond / 1_000).toFixed(2)} Kbps`
   return `${bitsPerSecond.toFixed(0)} bps`
 }
-function formatMbps(value: number) {
-  if (!Number.isFinite(value) || value < 0) return '—'
 
-  if (value < 0.001) {
-    return `${(value * 1000).toFixed(3)} Kbps`
-  }
-
-  return `${value.toFixed(3)} Mbps`
-}
 function formatPacketRate(packetsPerSecond: number) {
   return `${Math.max(0, packetsPerSecond).toFixed(1)} pps`
 }
@@ -438,6 +487,12 @@ function App() {
   const [selectedZotRepository, setSelectedZotRepository] = useState('')
   const [zotTags, setZotTags] = useState<ZotTag[]>([])
   const [zotError, setZotError] = useState('')
+  const [supplyChainOverview, setSupplyChainOverview] = useState<SupplyChainOverview | null>(null)
+  const [supplyChainReports, setSupplyChainReports] = useState<SupplyChainReport[]>([])
+  const [selectedSupplyChainReportId, setSelectedSupplyChainReportId] = useState('')
+  const [supplyChainReportDetail, setSupplyChainReportDetail] = useState<SupplyChainReportDetail | null>(null)
+  const [supplyChainError, setSupplyChainError] = useState('')
+  const [supplyChainLoading, setSupplyChainLoading] = useState(false)
 
   // Fetch registered agents.
   const fetchAgents = useCallback(async (manual = false) => {
@@ -784,6 +839,46 @@ function App() {
     }
   }, [])
 
+
+  const fetchSupplyChainReports = useCallback(async () => {
+    setSupplyChainLoading(true)
+    try {
+      const [overviewResponse, reportsResponse] = await Promise.all([
+        axios.get<SupplyChainOverview>('/api/v1/supply-chain/overview'),
+        axios.get<SupplyChainReport[]>('/api/v1/supply-chain/reports', { params: { limit: 50 } }),
+      ])
+      setSupplyChainOverview(overviewResponse.data)
+      setSupplyChainReports(reportsResponse.data)
+      setSelectedSupplyChainReportId(current =>
+        reportsResponse.data.some(report => String(report.id) === current)
+          ? current
+          : reportsResponse.data[0] ? String(reportsResponse.data[0].id) : ''
+      )
+      setSupplyChainError('')
+    } catch (err) {
+      setSupplyChainError(axios.isAxiosError(err)
+        ? err.response?.data?.message || err.message
+        : 'Unable to load supply-chain security reports')
+    } finally {
+      setSupplyChainLoading(false)
+    }
+  }, [])
+
+  const fetchSupplyChainReportDetail = useCallback(async (reportId: string) => {
+    if (!reportId) {
+      setSupplyChainReportDetail(null)
+      return
+    }
+    try {
+      const response = await axios.get<SupplyChainReportDetail>(`/api/v1/supply-chain/reports/${reportId}`)
+      setSupplyChainReportDetail(response.data)
+    } catch (err) {
+      setSupplyChainError(axios.isAxiosError(err)
+        ? err.response?.data?.message || err.message
+        : 'Unable to load vulnerability findings')
+    }
+  }, [])
+
   useEffect(() => {
     void fetchKubernetesClusters()
     const interval = window.setInterval(() => void fetchKubernetesClusters(), 15000)
@@ -854,6 +949,17 @@ function App() {
     const interval = window.setInterval(() => void fetchZotTags(selectedZotRepository), 60000)
     return () => window.clearInterval(interval)
   }, [selectedZotRepository, fetchZotTags])
+
+
+  useEffect(() => {
+    void fetchSupplyChainReports()
+    const interval = window.setInterval(() => void fetchSupplyChainReports(), 30000)
+    return () => window.clearInterval(interval)
+  }, [fetchSupplyChainReports])
+
+  useEffect(() => {
+    void fetchSupplyChainReportDetail(selectedSupplyChainReportId)
+  }, [selectedSupplyChainReportId, fetchSupplyChainReportDetail])
 
   const fetchAlerts = useCallback(async () => {
     try {
@@ -1299,7 +1405,7 @@ function App() {
   const networkChartOption = useMemo<EChartsOption>(() => ({
     tooltip: {
       trigger: 'axis',
-      valueFormatter: value => formatMbps(number(value )),
+      valueFormatter: value => `${Number(value).toFixed(3)} Mbps`,
     },
     legend: {
       top: 0,
@@ -2616,6 +2722,91 @@ function App() {
                 <small className="delivery-footnote">Registry image metadata is read-only. Production releases should be promoted and deployed using immutable digests.</small>
               </section>
             </div>
+          </section>
+
+          {/* Supply-chain security evidence */}
+          <section className="supply-chain-section">
+            <div className="supply-chain-heading">
+              <div>
+                <div className="eyebrow">SOFTWARE SUPPLY-CHAIN SECURITY</div>
+                <h2><ShieldCheck size={19}/> Supply Chain Security</h2>
+                <p>Trivy vulnerability summaries, Syft SBOM fingerprints and Cosign signature verification reported by CI pipelines.</p>
+              </div>
+              <button className="refresh-button" onClick={() => void fetchSupplyChainReports()} disabled={supplyChainLoading}>
+                <RefreshCw size={14} className={supplyChainLoading ? 'spinning' : ''}/> Refresh
+              </button>
+            </div>
+
+            {supplyChainError && <div className="delivery-inline-error">{supplyChainError}</div>}
+
+            <div className="supply-chain-summary-grid">
+              <div><span>REPORTS RECEIVED</span><strong>{supplyChainOverview?.totalScans ?? '—'}</strong><small>Pipeline image scans</small></div>
+              <div className="supply-chain-pass"><span>PASSED</span><strong>{supplyChainOverview?.passedScans ?? '—'}</strong><small>No critical CVEs; signature verified</small></div>
+              <div className="supply-chain-warn"><span>WARNINGS</span><strong>{supplyChainOverview?.warningScans ?? '—'}</strong><small>High or unclassified findings</small></div>
+              <div className="supply-chain-fail"><span>FAILED</span><strong>{supplyChainOverview?.failedScans ?? '—'}</strong><small>Critical finding or unverified signature</small></div>
+              <div><span>CRITICAL CVEs</span><strong>{supplyChainOverview?.criticalVulnerabilities ?? '—'}</strong><small>Across received reports</small></div>
+              <div><span>UNVERIFIED SIGNATURES</span><strong>{supplyChainOverview?.unverifiedSignatures ?? '—'}</strong><small>Signature evidence not verified</small></div>
+            </div>
+
+            <div className="supply-chain-grid">
+              <section className="delivery-panel">
+                <div className="delivery-panel-heading">
+                  <div><h3><ShieldAlert size={16}/> Image Security Reports</h3><p>{supplyChainReports.length} recent reports · newest first</p></div>
+                  <span className="delivery-refresh-note">Refresh · 30s</span>
+                </div>
+                <div className="delivery-table-wrap supply-chain-table-wrap">
+                  <table>
+                    <thead><tr><th>PROJECT / IMAGE</th><th>RESULT</th><th>CVEs C/H/M</th><th>SBOM</th><th>SIGNATURE</th><th>SCANNED</th></tr></thead>
+                    <tbody>{supplyChainReports.map(report => (
+                      <tr key={report.id} className={selectedSupplyChainReportId === String(report.id) ? 'delivery-selected-row' : ''} onClick={() => setSelectedSupplyChainReportId(String(report.id))}>
+                        <td><strong>{report.projectPath}</strong><small className="delivery-subline">{report.imageReference}</small><small className="delivery-subline supply-chain-digest">{report.imageDigest}</small></td>
+                        <td><span className={`delivery-status ${report.scanStatus.toLowerCase()}`}>{report.scanStatus}</span>{report.pipelineUrl && <a className="delivery-external-link" href={report.pipelineUrl} target="_blank" rel="noreferrer" title="Open pipeline" onClick={event => event.stopPropagation()}><ExternalLink size={12}/></a>}</td>
+                        <td><strong>{report.criticalCount}/{report.highCount}/{report.mediumCount}</strong></td>
+                        <td><span className="delivery-tag-label">{report.sbomFormat}</span><small className="delivery-subline">{report.sbomComponentCount} components</small></td>
+                        <td><span className={`delivery-status ${report.signatureVerified ? 'passed' : 'missing'}`}>{report.signatureVerified ? 'Verified' : 'Unverified'}</span></td>
+                        <td>{formatDate(report.scannedAt)}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                  {supplyChainReports.length === 0 && !supplyChainLoading && <p className="delivery-empty">No supply-chain reports received yet. Configure the protected GitLab pipeline job described in the feature README.</p>}
+                  {supplyChainReports.length === 0 && supplyChainLoading && <p className="delivery-empty">Loading supply-chain reports…</p>}
+                </div>
+              </section>
+
+              <section className="delivery-panel supply-chain-detail-panel">
+                <div className="delivery-panel-heading">
+                  <div><h3><FileCode2 size={16}/> Report Details</h3><p>{supplyChainReportDetail ? `Pipeline #${supplyChainReportDetail.report.pipelineId}` : 'Select a report to inspect evidence'}</p></div>
+                </div>
+                {supplyChainReportDetail ? (
+                  <>
+                    <div className="supply-chain-image-meta">
+                      <strong>{supplyChainReportDetail.report.imageReference}</strong>
+                      <code>{supplyChainReportDetail.report.imageDigest}</code>
+                      <small>{supplyChainReportDetail.report.projectPath} · commit {supplyChainReportDetail.report.commitSha?.slice(0, 12) || 'unknown'}</small>
+                    </div>
+                    <div className="supply-chain-evidence-grid">
+                      <div><span>SBOM COMPONENTS</span><strong>{supplyChainReportDetail.report.sbomComponentCount}</strong><small>{supplyChainReportDetail.report.sbomArtifactName}</small></div>
+                      <div><span>SBOM SHA-256</span><strong className="supply-chain-hash">{supplyChainReportDetail.report.sbomDigest}</strong><small>{supplyChainReportDetail.report.sbomFormat}</small></div>
+                      <div><span>TRIVY ARTIFACT</span><strong>{supplyChainReportDetail.report.trivyArtifactName}</strong><small>Scanner output retained in CI artifacts</small></div>
+                      <div><span>COSIGN VERIFICATION</span><strong className={supplyChainReportDetail.report.signatureVerified ? 'supply-chain-good' : 'supply-chain-bad'}>{supplyChainReportDetail.report.signatureVerified ? 'Verified' : 'Not verified'}</strong><small>{supplyChainReportDetail.report.signatureVerificationMethod || 'Verification method not supplied'}</small></div>
+                    </div>
+                    {(supplyChainReportDetail.report.signerIdentity || supplyChainReportDetail.report.signatureIssuer) && <p className="supply-chain-signer">Signer: {supplyChainReportDetail.report.signerIdentity || 'Not provided'} · Issuer: {supplyChainReportDetail.report.signatureIssuer || 'Not provided'}</p>}
+                    <div className="delivery-jobs-heading"><strong>Top vulnerability findings</strong><span>{supplyChainReportDetail.findings.length} shown</span></div>
+                    <div className="supply-chain-findings">
+                      {supplyChainReportDetail.findings.map(finding => (
+                        <article key={finding.id} className="supply-chain-finding-row">
+                          <div><strong>{finding.vulnerabilityId}</strong><small>{finding.packageName} · {finding.installedVersion || 'version unknown'}{finding.fixedVersion ? ` → fix ${finding.fixedVersion}` : ' · no fixed version listed'}</small><small>{finding.title || 'No vulnerability title provided'}</small></div>
+                          <span className={`delivery-status ${finding.severity.toLowerCase()}`}>{finding.severity}</span>
+                          {finding.primaryUrl && <a className="delivery-external-link" href={finding.primaryUrl} target="_blank" rel="noreferrer" title="Vulnerability reference"><ExternalLink size={12}/></a>}
+                        </article>
+                      ))}
+                      {supplyChainReportDetail.findings.length === 0 && <p className="delivery-empty">No top findings were included in this report. Full Trivy output remains in the GitLab artifact.</p>}
+                    </div>
+                  </>
+                ) : <p className="delivery-empty">Select a scan from the table to view its SBOM, signature evidence and top vulnerabilities.</p>}
+              </section>
+            </div>
+            <small className="delivery-footnote">DCC stores scan metadata and a limited finding summary only. Full Trivy and Syft JSON artifacts remain in GitLab. PASS means zero critical findings and a verified Cosign signature; WARN means high or unknown findings; FAIL means a critical finding or an unverified signature.</small>
           </section>
 
           {/* Information panels */}

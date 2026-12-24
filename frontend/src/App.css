@@ -1071,3 +1071,54 @@ tbody tr:hover { background: #152138; }
 }
 .delivery-status.synced,.delivery-status.passed { background:#173a34; color:#65d9a8; }
 .delivery-status.manual,.delivery-status.created,.delivery-status.skipped { background:#293448; color:#a2b0c6; }
+
+/* Supply-chain security evidence */
+.supply-chain-section { margin-top:28px; }
+.supply-chain-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; margin-bottom:14px; }
+.supply-chain-heading h2 { display:flex; align-items:center; gap:8px; color:#edf2fc; font-size:18px; margin:0 0 6px; font-weight:600; }
+.supply-chain-heading h2 svg { color:#91b1f2; }
+.supply-chain-heading p { color:#8492aa; font-size:12px; margin:0; }
+.supply-chain-summary-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:9px; margin-bottom:13px; }
+.supply-chain-summary-grid > div { min-width:0; padding:12px; border:1px solid #293750; border-radius:8px; background:#111a2c; }
+.supply-chain-summary-grid span { display:block; color:#8292ad; font-size:8px; font-weight:800; letter-spacing:.55px; }
+.supply-chain-summary-grid strong { display:block; margin-top:7px; color:#f1f5fc; font-size:21px; }
+.supply-chain-summary-grid small { display:block; color:#7f8fa9; font-size:8px; line-height:1.4; margin-top:4px; }
+.supply-chain-summary-grid .supply-chain-pass { border-color:#285d4c; }
+.supply-chain-summary-grid .supply-chain-warn { border-color:#63502e; }
+.supply-chain-summary-grid .supply-chain-fail { border-color:#633542; }
+.supply-chain-summary-grid .supply-chain-pass strong { color:#65d9a8; }
+.supply-chain-summary-grid .supply-chain-warn strong { color:#edc36f; }
+.supply-chain-summary-grid .supply-chain-fail strong { color:#ff929e; }
+.supply-chain-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:13px; align-items:start; }
+.supply-chain-table-wrap table { min-width:760px; }
+.supply-chain-table-wrap tbody tr { cursor:pointer; }
+.supply-chain-digest { max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:'DM Mono',monospace; }
+.supply-chain-detail-panel { min-width:0; }
+.supply-chain-image-meta { padding:10px; border:1px solid #293750; border-radius:7px; background:#0d1728; }
+.supply-chain-image-meta strong,.supply-chain-image-meta code,.supply-chain-image-meta small { display:block; overflow-wrap:anywhere; }
+.supply-chain-image-meta strong { color:#e5edf9; font-size:10px; }
+.supply-chain-image-meta code { color:#90a9d2; font-size:8px; margin-top:5px; }
+.supply-chain-image-meta small { color:#7789a5; font-size:8px; margin-top:5px; }
+.supply-chain-evidence-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:9px; }
+.supply-chain-evidence-grid > div { min-width:0; padding:9px; background:#0e1728; border:1px solid #26344c; border-radius:6px; }
+.supply-chain-evidence-grid span { display:block; color:#8292ad; font-size:7px; font-weight:800; letter-spacing:.5px; }
+.supply-chain-evidence-grid strong { display:block; color:#e4ecf8; font-size:10px; margin-top:6px; overflow-wrap:anywhere; }
+.supply-chain-evidence-grid small { display:block; color:#7e8ea8; font-size:8px; margin-top:4px; overflow-wrap:anywhere; }
+.supply-chain-evidence-grid .supply-chain-hash { font-family:'DM Mono',monospace; font-size:8px; }
+.supply-chain-good { color:#65d9a8 !important; }
+.supply-chain-bad { color:#ff929e !important; }
+.supply-chain-signer { color:#91a2bd; font-size:8px; overflow-wrap:anywhere; margin:9px 0 0; }
+.supply-chain-findings { display:flex; flex-direction:column; gap:6px; max-height:340px; overflow:auto; }
+.supply-chain-finding-row { display:flex; align-items:center; gap:8px; padding:8px; border:1px solid #26344c; border-radius:6px; background:#0e1728; }
+.supply-chain-finding-row > div { flex:1; min-width:0; }
+.supply-chain-finding-row strong { display:block; color:#e1eaf8; font-size:9px; }
+.supply-chain-finding-row small { display:block; color:#8191aa; font-size:8px; margin-top:3px; overflow-wrap:anywhere; }
+.delivery-status.critical { background:#512532; color:#ff929e; }
+.delivery-status.high { background:#503222; color:#ffc078; }
+.delivery-status.medium { background:#493e23; color:#e9ce7b; }
+.delivery-status.low { background:#233a46; color:#91c9df; }
+.delivery-status.pass { background:#173a34; color:#65d9a8; }
+.delivery-status.warn { background:#3b321f; color:#edc36f; }
+.delivery-status.fail { background:#452532; color:#ff929e; }
+@media(max-width:1150px) { .supply-chain-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .supply-chain-grid { grid-template-columns:1fr; } }
+@media(max-width:700px) { .supply-chain-heading { align-items:flex-start; flex-direction:column; } .supply-chain-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .supply-chain-evidence-grid { grid-template-columns:1fr; } }
