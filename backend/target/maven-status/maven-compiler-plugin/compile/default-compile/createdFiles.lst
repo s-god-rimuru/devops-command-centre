@@ -8,6 +8,7 @@ com/dcc/kubernetes/dto/KubernetesSnapshotRequest$PodSnapshot.class
 com/dcc/integrations/dto/IntegrationDtos$ArgoApplicationResponse.class
 com/dcc/agents/dto/AgentMetricResponse.class
 com/dcc/integrations/DeliveryIntegrationsController.class
+com/dcc/security/dto/SupplyChainDtos$SupplyChainReportDetailResponse.class
 com/dcc/kubernetes/dto/KubernetesSnapshotRequest$PodResourceMetric.class
 com/dcc/kubernetes/KubernetesAlertEvaluator$ActiveAlert.class
 com/dcc/kubernetes/dto/KubernetesClusterRegistrationRequest.class
@@ -26,13 +27,16 @@ com/dcc/integrations/dto/IntegrationDtos$ZotRepositoryResponse.class
 com/dcc/agents/AgentNetworkMetric.class
 com/dcc/agents/AgentNetworkMetricsController.class
 com/dcc/kubernetes/KubernetesMonitoringService$5.class
+com/dcc/security/dto/SupplyChainDtos$SupplyChainReportSummaryResponse.class
 com/dcc/kubernetes/dto/KubernetesSnapshotRequest.class
 com/dcc/integrations/dto/IntegrationDtos$GitLabPipelineResponse.class
 com/dcc/agents/AgentRepository.class
 com/dcc/kubernetes/KubernetesAlertEvaluator$Rule.class
 com/dcc/integrations/dto/IntegrationDtos$IntegrationOverviewResponse.class
 com/dcc/kubernetes/KubernetesMonitoringService$1.class
+com/dcc/security/SupplyChainScan.class
 com/dcc/agents/AgentLifecycleService.class
+com/dcc/security/SupplyChainSecurityService.class
 com/dcc/kubernetes/dto/KubernetesAlertEventResponse.class
 com/dcc/agents/dto/AgentHeartbeatRequest.class
 com/dcc/agents/AgentNetworkMetricsService.class
@@ -40,9 +44,11 @@ com/dcc/kubernetes/dto/KubernetesClusterDetailResponse.class
 com/dcc/agents/AgentMetricsController.class
 com/dcc/alerts/AlertCenterService.class
 com/dcc/agents/dto/AgentNetworkMetricRequest.class
+com/dcc/security/SupplyChainFinding.class
 com/dcc/agents/AgentNetworkMetricRepository.class
 com/dcc/kubernetes/KubernetesMonitoringService$2.class
 com/dcc/agents/dto/AgentDiskMetricRequest.class
+com/dcc/security/dto/SupplyChainDtos$SupplyChainReportRequest.class
 com/dcc/kubernetes/dto/KubernetesSnapshotRequest$WorkloadSnapshot.class
 com/dcc/agents/AgentDiskMetricsService.class
 com/dcc/DevOpsCommandCenterApplication.class
@@ -51,8 +57,11 @@ com/dcc/agents/AgentMetric.class
 com/dcc/agents/AgentDiskMetric.class
 com/dcc/kubernetes/KubernetesMonitoringService.class
 com/dcc/kubernetes/dto/KubernetesAlertRuleResponse.class
+com/dcc/security/dto/SupplyChainDtos$SupplyChainOverviewResponse.class
 com/dcc/integrations/dto/IntegrationDtos.class
 com/dcc/integrations/DeliveryIntegrationsService.class
+com/dcc/security/dto/SupplyChainDtos$VulnerabilityFindingResponse.class
+com/dcc/security/SupplyChainSecurityController.class
 com/dcc/agents/AgentDiskMetricRepository.class
 com/dcc/agents/Agent.class
 com/dcc/agents/dto/HeartbeatResponse.class
@@ -60,6 +69,7 @@ com/dcc/alerts/AlertRuleResponse.class
 com/dcc/agents/dto/AgentRegistrationRequest.class
 com/dcc/agents/AgentReadService.class
 com/dcc/kubernetes/KubernetesAlertController.class
+com/dcc/security/dto/SupplyChainDtos.class
 com/dcc/system/HealthController.class
 com/dcc/alerts/AlertCenterController.class
 com/dcc/agents/AgentService.class
@@ -67,7 +77,9 @@ com/dcc/kubernetes/dto/KubernetesClusterRegistrationResponse.class
 com/dcc/agents/dto/AgentNetworkMetricResponse.class
 com/dcc/agents/dto/AgentRegistrationResponse.class
 com/dcc/integrations/dto/IntegrationDtos$GitLabJobResponse.class
+com/dcc/security/SupplyChainScanRepository.class
 com/dcc/kubernetes/KubernetesAlertEvaluator.class
 com/dcc/integrations/dto/IntegrationDtos$ZotTagResponse.class
+com/dcc/security/dto/SupplyChainDtos$VulnerabilityFindingRequest.class
 com/dcc/kubernetes/dto/UpdateKubernetesAlertRuleRequest.class
 com/dcc/kubernetes/KubernetesMonitoringService$3.class

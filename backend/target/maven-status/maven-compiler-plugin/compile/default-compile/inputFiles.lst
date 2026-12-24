@@ -50,4 +50,10 @@
 /home/jsandesh/devops-command-center/backend/src/main/java/com/dcc/kubernetes/dto/KubernetesResourceMetricResponse.java
 /home/jsandesh/devops-command-center/backend/src/main/java/com/dcc/kubernetes/dto/KubernetesSnapshotRequest.java
 /home/jsandesh/devops-command-center/backend/src/main/java/com/dcc/kubernetes/dto/UpdateKubernetesAlertRuleRequest.java
+/home/jsandesh/devops-command-center/backend/src/main/java/com/dcc/security/SupplyChainFinding.java
+/home/jsandesh/devops-command-center/backend/src/main/java/com/dcc/security/SupplyChainScan.java
+/home/jsandesh/devops-command-center/backend/src/main/java/com/dcc/security/SupplyChainScanRepository.java
+/home/jsandesh/devops-command-center/backend/src/main/java/com/dcc/security/SupplyChainSecurityController.java
+/home/jsandesh/devops-command-center/backend/src/main/java/com/dcc/security/SupplyChainSecurityService.java
+/home/jsandesh/devops-command-center/backend/src/main/java/com/dcc/security/dto/SupplyChainDtos.java
 /home/jsandesh/devops-command-center/backend/src/main/java/com/dcc/system/HealthController.java

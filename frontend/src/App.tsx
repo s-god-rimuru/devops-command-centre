@@ -26,6 +26,10 @@ import {
   ShieldCheck,
   ShieldAlert,
   FileCode2,
+  LayoutDashboard,
+  Gauge,
+  Sun,
+  Moon,
 } from 'lucide-react'
 import './App.css'
 
@@ -434,7 +438,72 @@ function formatHeartbeatAge(value: string | null) {
   return `${Math.floor(ageSeconds / 86400)}d ago`
 }
 
+type WorkspacePage = 'overview' | 'agents' | 'infrastructure' | 'alerts' | 'kubernetes' | 'delivery' | 'security'
+type WorkspaceTheme = 'dark' | 'light'
+
+const pageMetadata: Record<WorkspacePage, { title: string; eyebrow: string; description: string }> = {
+  overview: { title: 'Command overview', eyebrow: 'CONTROL ROOM', description: 'A live operational picture of your infrastructure, clusters, delivery pipeline and security posture.' },
+  agents: { title: 'Infrastructure agents', eyebrow: 'FLEET MANAGEMENT', description: 'Inspect registered hosts, agent health, inventory and connection history.' },
+  infrastructure: { title: 'Infrastructure health', eyebrow: 'HOST OBSERVABILITY', description: 'Explore CPU, memory, filesystem and network telemetry across your managed hosts.' },
+  alerts: { title: 'Alert center', eyebrow: 'INCIDENT RESPONSE', description: 'Review active incidents, acknowledge events and tune alert thresholds.' },
+  kubernetes: { title: 'Kubernetes operations', eyebrow: 'CONTAINER ORCHESTRATION', description: 'Inspect cluster health, nodes, workloads, pods, resource usage and cluster alerts.' },
+  delivery: { title: 'Delivery operations', eyebrow: 'CI/CD & GITOPS', description: 'Follow GitLab pipelines, OCI artifacts in Zot and Argo CD application health.' },
+  security: { title: 'Supply chain security', eyebrow: 'SOFTWARE INTEGRITY', description: 'Review Trivy findings, Syft SBOM evidence and Cosign signature verification.' },
+}
+
 function App() {
+  const validPages: WorkspacePage[] = ['overview', 'agents', 'infrastructure', 'alerts', 'kubernetes', 'delivery', 'security']
+  const [activePage, setActivePage] = useState<WorkspacePage>(() => {
+    const initial = window.location.hash.replace('#', '') as WorkspacePage
+    return validPages.includes(initial) ? initial : 'overview'
+  })
+  const [theme, setTheme] = useState<WorkspaceTheme>(() => {
+    try { return localStorage.getItem('dcc-theme') === 'light' ? 'light' : 'dark' }
+    catch { return 'dark' }
+  })
+
+  const navigateToPage = (page: WorkspacePage) => {
+    setActivePage(page)
+    if (window.location.hash !== `#${page}`) window.location.hash = page
+  }
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try { localStorage.setItem('dcc-theme', theme) } catch { /* Storage may be disabled. */ }
+  }, [theme])
+
+  useEffect(() => {
+    const syncPageFromHash = () => {
+      const next = window.location.hash.replace('#', '') as WorkspacePage
+      if (validPages.includes(next)) setActivePage(next)
+    }
+    window.addEventListener('hashchange', syncPageFromHash)
+    return () => window.removeEventListener('hashchange', syncPageFromHash)
+  }, [])
+
+  useEffect(() => {
+    document.title = `${pageMetadata[activePage].title} | DCC`
+  }, [activePage])
+
+  const navGroups = [
+    { label: 'COMMAND', items: [{ id: 'overview' as const, label: 'Overview', icon: LayoutDashboard }] },
+    { label: 'INFRASTRUCTURE', items: [
+      { id: 'agents' as const, label: 'Agents', icon: Server },
+      { id: 'infrastructure' as const, label: 'Host telemetry', icon: Gauge },
+      { id: 'kubernetes' as const, label: 'Kubernetes', icon: Boxes },
+    ] },
+    { label: 'OPERATIONS', items: [{ id: 'alerts' as const, label: 'Alert center', icon: Bell }] },
+    { label: 'DELIVERY & SECURITY', items: [
+      { id: 'delivery' as const, label: 'Delivery', icon: GitBranch },
+      { id: 'security' as const, label: 'Supply chain', icon: ShieldCheck },
+    ] },
+  ]
+
+  const activeMetadata = pageMetadata[activePage]
+  const chartColors = useMemo(() => theme === 'dark'
+    ? { axis: '#789b98', axisLine: '#23484b', grid: '#17383b', legend: '#a2bfba' }
+    : { axis: '#527573', axisLine: '#c2d9d3', grid: '#e0ece8', legend: '#365f5b' }, [theme])
+
   const [agents, setAgents] = useState<Agent[]>([])
   const [filter, setFilter] = useState<Filter>('ALL')
   const [search, setSearch] = useState('')
@@ -1233,11 +1302,11 @@ function App() {
       boundaryGap: false,
       data: chartTimes,
       axisLabel: {
-        color: '#8190aa',
+        color: chartColors.axis,
         fontSize: 10,
       },
       axisLine: {
-        lineStyle: { color: '#293750' },
+        lineStyle: { color: chartColors.axisLine },
       },
     },
     yAxis: {
@@ -1245,12 +1314,12 @@ function App() {
       min: 0,
       max: 100,
       axisLabel: {
-        color: '#8190aa',
+        color: chartColors.axis,
         formatter: '{value}%',
         fontSize: 10,
       },
       splitLine: {
-        lineStyle: { color: '#202c41' },
+        lineStyle: { color: chartColors.grid },
       },
     },
     series: [{
@@ -1267,7 +1336,7 @@ function App() {
         color: 'rgba(112,165,255,0.12)',
       },
     }],
-  }), [metrics, chartTimes])
+  }), [metrics, chartTimes, chartColors])
 
   // Memory chart.
   const memoryOption = useMemo<EChartsOption>(() => ({
@@ -1287,11 +1356,11 @@ function App() {
       boundaryGap: false,
       data: chartTimes,
       axisLabel: {
-        color: '#8190aa',
+        color: chartColors.axis,
         fontSize: 10,
       },
       axisLine: {
-        lineStyle: { color: '#293750' },
+        lineStyle: { color: chartColors.axisLine },
       },
     },
     yAxis: {
@@ -1299,12 +1368,12 @@ function App() {
       min: 0,
       max: 100,
       axisLabel: {
-        color: '#8190aa',
+        color: chartColors.axis,
         formatter: '{value}%',
         fontSize: 10,
       },
       splitLine: {
-        lineStyle: { color: '#202c41' },
+        lineStyle: { color: chartColors.grid },
       },
     },
     series: [{
@@ -1321,16 +1390,16 @@ function App() {
         color: 'rgba(177,138,255,0.12)',
       },
     }],
-  }), [metrics, chartTimes])
+  }), [metrics, chartTimes, chartColors])
 
   const kubernetesCpuOption = useMemo<EChartsOption>(() => {
     const nodes = Array.from(new Set(kubernetesResourceHistory.map(metric => metric.resourceName)))
     return {
       tooltip: { trigger: 'axis', valueFormatter: value => `${Number(value).toFixed(1)}%` },
-      legend: { textStyle: { color: '#8998b0', fontSize: 9 } },
+      legend: { textStyle: { color: chartColors.legend, fontSize: 9 } },
       grid: { left: 48, right: 22, top: 38, bottom: 35 },
-      xAxis: { type: 'time', axisLabel: { color: '#8190aa', fontSize: 10 }, axisLine: { lineStyle: { color: '#293750' } } },
-      yAxis: { type: 'value', min: 0, max: 100, axisLabel: { color: '#8190aa', formatter: '{value}%', fontSize: 10 }, splitLine: { lineStyle: { color: '#202c41' } } },
+      xAxis: { type: 'time', axisLabel: { color: chartColors.axis, fontSize: 10 }, axisLine: { lineStyle: { color: chartColors.axisLine } } },
+      yAxis: { type: 'value', min: 0, max: 100, axisLabel: { color: chartColors.axis, formatter: '{value}%', fontSize: 10 }, splitLine: { lineStyle: { color: chartColors.grid } } },
       series: nodes.map(name => ({
         name,
         type: 'line' as const,
@@ -1347,10 +1416,10 @@ function App() {
     const nodes = Array.from(new Set(kubernetesResourceHistory.map(metric => metric.resourceName)))
     return {
       tooltip: { trigger: 'axis', valueFormatter: value => `${Number(value).toFixed(1)}%` },
-      legend: { textStyle: { color: '#8998b0', fontSize: 9 } },
+      legend: { textStyle: { color: chartColors.legend, fontSize: 9 } },
       grid: { left: 48, right: 22, top: 38, bottom: 35 },
-      xAxis: { type: 'time', axisLabel: { color: '#8190aa', fontSize: 10 }, axisLine: { lineStyle: { color: '#293750' } } },
-      yAxis: { type: 'value', min: 0, max: 100, axisLabel: { color: '#8190aa', formatter: '{value}%', fontSize: 10 }, splitLine: { lineStyle: { color: '#202c41' } } },
+      xAxis: { type: 'time', axisLabel: { color: chartColors.axis, fontSize: 10 }, axisLine: { lineStyle: { color: chartColors.axisLine } } },
+      yAxis: { type: 'value', min: 0, max: 100, axisLabel: { color: chartColors.axis, formatter: '{value}%', fontSize: 10 }, splitLine: { lineStyle: { color: chartColors.grid } } },
       series: nodes.map(name => ({
         name,
         type: 'line' as const,
@@ -1375,15 +1444,15 @@ function App() {
       data: selectedDiskHistory.map(metric =>
         parseBackendDate(metric.collectedAt).toLocaleTimeString()
       ),
-      axisLabel: { color: '#8190aa', fontSize: 10 },
-      axisLine: { lineStyle: { color: '#293750' } },
+      axisLabel: { color: chartColors.axis, fontSize: 10 },
+      axisLine: { lineStyle: { color: chartColors.axisLine } },
     },
     yAxis: {
       type: 'value',
       min: 0,
       max: 100,
-      axisLabel: { color: '#8190aa', formatter: '{value}%', fontSize: 10 },
-      splitLine: { lineStyle: { color: '#202c41' } },
+      axisLabel: { color: chartColors.axis, formatter: '{value}%', fontSize: 10 },
+      splitLine: { lineStyle: { color: chartColors.grid } },
     },
     series: [{
       name: `${selectedMount} usage`,
@@ -1400,7 +1469,7 @@ function App() {
         data: [{ yAxis: 80, name: 'Warning 80%' }, { yAxis: 90, name: 'Critical 90%' }],
       },
     }],
-  }), [selectedDiskHistory, selectedMount])
+  }), [selectedDiskHistory, selectedMount, chartColors])
 
   const networkChartOption = useMemo<EChartsOption>(() => ({
     tooltip: {
@@ -1409,7 +1478,7 @@ function App() {
     },
     legend: {
       top: 0,
-      textStyle: { color: '#9aa9c0', fontSize: 10 },
+      textStyle: { color: chartColors.legend, fontSize: 10 },
     },
     grid: { left: 55, right: 22, top: 38, bottom: 35 },
     xAxis: {
@@ -1418,16 +1487,16 @@ function App() {
       data: selectedNetworkHistory.map(metric =>
         parseBackendDate(metric.collectedAt).toLocaleTimeString()
       ),
-      axisLabel: { color: '#8190aa', fontSize: 10 },
-      axisLine: { lineStyle: { color: '#293750' } },
+      axisLabel: { color: chartColors.axis, fontSize: 10 },
+      axisLine: { lineStyle: { color: chartColors.axisLine } },
     },
     yAxis: {
       type: 'value',
       min: 0,
       name: 'Mbps',
-      nameTextStyle: { color: '#8190aa' },
-      axisLabel: { color: '#8190aa', fontSize: 10 },
-      splitLine: { lineStyle: { color: '#202c41' } },
+      nameTextStyle: { color: chartColors.axis },
+      axisLabel: { color: chartColors.axis, fontSize: 10 },
+      splitLine: { lineStyle: { color: chartColors.grid } },
     },
     series: [
       {
@@ -1449,64 +1518,57 @@ function App() {
         areaStyle: { color: 'rgba(112,165,255,0.08)' },
       },
     ],
-  }), [selectedNetworkHistory])
+  }), [selectedNetworkHistory, chartColors])
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-icon">
-            <Boxes size={23} />
-          </div>
+        <button className="brand" type="button" onClick={() => navigateToPage('overview')} aria-label="Go to DCC overview">
+          <div className="brand-icon"><ShieldCheck size={22} /></div>
+          <div><strong>DCC<span className="brand-mark">/</span></strong><span>DEVOPS COMMAND CENTER</span></div>
+        </button>
 
-          <div>
-            <strong>DCC</strong>
-            <span>DEVOPS COMMAND CENTER</span>
-          </div>
-        </div>
+        <div className="sidebar-environment"><span className="environment-pulse" /> CONTROL PLANE <span className="environment-state">ONLINE</span></div>
 
-        <div className="nav-label">WORKSPACE</div>
-
-        <div className="nav-item active">
-          <Activity size={18} />
-          <span>Overview</span>
-        </div>
-
-        <div className="nav-item">
-          <Server size={18} />
-          <span>Agents</span>
-          <span className="nav-count">{agents.length}</span>
-        </div>
+        <nav className="sidebar-nav" aria-label="Main navigation">
+          {navGroups.map(group => (
+            <div className="nav-group" key={group.label}>
+              <div className="nav-label">{group.label}</div>
+              {group.items.map(item => {
+                const Icon = item.icon
+                const badgeCount = item.id === 'agents' ? agents.length : item.id === 'alerts' ? alerts.filter(alert => alert.status === 'FIRING').length : 0
+                return (
+                  <button key={item.id} type="button" className={`nav-item ${activePage === item.id ? 'active' : ''}`} onClick={() => navigateToPage(item.id)} aria-current={activePage === item.id ? 'page' : undefined}>
+                    <Icon size={17} />
+                    <span>{item.label}</span>
+                    {badgeCount > 0 && <span className="nav-count">{badgeCount}</span>}
+                    {activePage === item.id && <span className="nav-active-indicator" />}
+                  </button>
+                )
+              })}
+            </div>
+          ))}
+        </nav>
 
         <div className="sidebar-bottom">
           <div className="connection-indicator">
-            <span className="connection-dot" />
-
-            <div>
-              <strong>API Connection</strong>
-              <small>
-                {error ? 'Connection issue' : 'Monitoring active'}
-              </small>
-            </div>
+            <span className={`connection-dot ${error ? 'connection-dot-error' : ''}`} />
+            <div><strong>{error ? 'API connection issue' : 'API connected'}</strong><small>{error ? 'Check backend health' : 'Monitoring services active'}</small></div>
           </div>
-
-          <small className="version">
-            DCC · Agent Monitor v0.1
-          </small>
+          <div className="sidebar-build"><span className="build-led" /> DCC OPERATIONS CONSOLE <span>v0.2</span></div>
         </div>
       </aside>
 
       <main className="main-content">
         <header className="topbar">
-          <div className="breadcrumb">
-            Workspace <span>/</span> Overview
-          </div>
-
+          <div className="breadcrumb"><span className="breadcrumb-root">DCC</span><span className="breadcrumb-separator">/</span>{activeMetadata.title}</div>
           <div className="topbar-right">
-            <span className="live-label">
-              <span /> LIVE MONITORING
-            </span>
-            <div className="avatar">D</div>
+            <span className="live-label"><span /> LIVE TELEMETRY</span>
+            <button className="theme-toggle" type="button" onClick={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+            </button>
+            <div className="avatar" title="DCC operator">D</div>
           </div>
         </header>
 
@@ -1514,35 +1576,29 @@ function App() {
           {/* Page heading */}
           <div className="page-heading">
             <div>
-              <div className="eyebrow">
-                INFRASTRUCTURE MONITORING
-              </div>
-
-              <h1>Overview</h1>
-
-              <p>
-                Monitor your connected infrastructure and agent health.
-              </p>
+              <div className="eyebrow"><span className="eyebrow-mark">//</span> {activeMetadata.eyebrow}</div>
+              <h1>{activeMetadata.title}</h1>
+              <p>{activeMetadata.description}</p>
             </div>
 
-            <button
-              className="refresh-button"
-              onClick={() => {
-                void fetchAgents(true)
-
-                if (selectedAgentId) {
-                  void fetchMetrics(selectedAgentId, selectedHours)
-                  void fetchDiskMetrics(selectedAgentId, selectedHours)
-                  void fetchNetworkMetrics(selectedAgentId, selectedHours)
-                }
-              }}
-              disabled={refreshing}
-            >
-              <RefreshCw
-                size={16}
-                className={refreshing ? 'spinning' : ''}
-              />
-              Refresh
+            <button className="refresh-button" onClick={() => {
+              if (activePage === 'overview' || activePage === 'agents') void fetchAgents(true)
+              if (activePage === 'infrastructure' && selectedAgentId) {
+                void fetchMetrics(selectedAgentId, selectedHours)
+                void fetchDiskMetrics(selectedAgentId, selectedHours)
+                void fetchNetworkMetrics(selectedAgentId, selectedHours)
+              }
+              if (activePage === 'alerts') void fetchAlerts()
+              if (activePage === 'kubernetes') {
+                void fetchKubernetesClusters()
+                if (selectedKubernetesClusterId) void fetchKubernetesClusterDetail(selectedKubernetesClusterId)
+              }
+              if (activePage === 'delivery') {
+                void fetchIntegrationOverview(); void fetchGitLabProjects(); void fetchArgoApplications(); void fetchZotRepositories()
+              }
+              if (activePage === 'security') void fetchSupplyChainReports()
+            }} disabled={refreshing || supplyChainLoading}>
+              <RefreshCw size={15} className={refreshing || supplyChainLoading ? 'spinning' : ''} /> Refresh data
             </button>
           </div>
 
@@ -1558,6 +1614,8 @@ function App() {
             </div>
           )}
 
+          {activePage === 'overview' && (
+            <>
           {/* Statistics */}
           <div className="stats-grid">
             <StatCard
@@ -1615,6 +1673,19 @@ function App() {
             <small>Healthy: under 45s · Delayed: 45–90s · Offline: over 90s or API status OFFLINE</small>
           </div>
 
+              <div className="overview-module-grid">
+                <button type="button" className="overview-module-card" onClick={() => navigateToPage('agents')}><span className="module-icon"><Server size={18}/></span><span className="module-copy"><strong>Host fleet</strong><small>{agents.length} registered agents · {online} online</small></span><span className="module-arrow">↗</span></button>
+                <button type="button" className="overview-module-card" onClick={() => navigateToPage('infrastructure')}><span className="module-icon"><Activity size={18}/></span><span className="module-copy"><strong>Infrastructure telemetry</strong><small>CPU, memory, disk and network performance</small></span><span className="module-arrow">↗</span></button>
+                <button type="button" className="overview-module-card" onClick={() => navigateToPage('alerts')}><span className="module-icon module-icon-alert"><Bell size={18}/></span><span className="module-copy"><strong>Incident response</strong><small>{alerts.filter(alert => alert.status === 'FIRING').length} active host alerts</small></span><span className="module-arrow">↗</span></button>
+                <button type="button" className="overview-module-card" onClick={() => navigateToPage('kubernetes')}><span className="module-icon"><Boxes size={18}/></span><span className="module-copy"><strong>Kubernetes fleet</strong><small>{kubernetesClusters.length} clusters · {kubernetesClusters.reduce((sum, cluster) => sum + cluster.readyNodeCount, 0)} ready nodes</small></span><span className="module-arrow">↗</span></button>
+                <button type="button" className="overview-module-card" onClick={() => navigateToPage('delivery')}><span className="module-icon"><GitBranch size={18}/></span><span className="module-copy"><strong>Delivery pipeline</strong><small>GitLab, Zot registry and Argo CD</small></span><span className="module-arrow">↗</span></button>
+                <button type="button" className="overview-module-card" onClick={() => navigateToPage('security')}><span className="module-icon module-icon-security"><ShieldCheck size={18}/></span><span className="module-copy"><strong>Supply chain security</strong><small>Trivy scans, SBOM inventory and signatures</small></span><span className="module-arrow">↗</span></button>
+              </div>
+            </>
+          )}
+
+          {activePage === 'agents' && (
+            <>
           {/* Agent table */}
           <section className="panel">
             <div className="panel-heading">
@@ -1887,6 +1958,11 @@ function App() {
             </section>
           )}
 
+            </>
+          )}
+
+          {activePage === 'infrastructure' && (
+            <>
           {/* Metrics dashboard */}
           <section className="metrics-section">
             <div className="metrics-heading">
@@ -2348,6 +2424,11 @@ function App() {
             )}
           </section>
 
+            </>
+          )}
+
+          {activePage === 'alerts' && (
+            <>
           {/* Alert Center */}
           <section className="alert-center-section">
             <div className="metrics-heading">
@@ -2420,6 +2501,11 @@ function App() {
             </details>
           </section>
 
+            </>
+          )}
+
+          {activePage === 'kubernetes' && (
+            <>
           {/* Kubernetes Monitoring */}
           <section className="kubernetes-section">
             <div className="metrics-heading">
@@ -2632,6 +2718,11 @@ function App() {
             )}
           </section>
 
+            </>
+          )}
+
+          {activePage === 'delivery' && (
+            <>
           {/* GitLab, Zot and Argo CD delivery integrations */}
           <section className="delivery-integrations-section">
             <div className="delivery-integrations-heading">
@@ -2724,6 +2815,11 @@ function App() {
             </div>
           </section>
 
+            </>
+          )}
+
+          {activePage === 'security' && (
+            <>
           {/* Supply-chain security evidence */}
           <section className="supply-chain-section">
             <div className="supply-chain-heading">
@@ -2809,6 +2905,11 @@ function App() {
             <small className="delivery-footnote">DCC stores scan metadata and a limited finding summary only. Full Trivy and Syft JSON artifacts remain in GitLab. PASS means zero critical findings and a verified Cosign signature; WARN means high or unknown findings; FAIL means a critical finding or an unverified signature.</small>
           </section>
 
+            </>
+          )}
+
+          {activePage === 'overview' && (
+            <>
           {/* Information panels */}
           <div className="bottom-grid">
             <section className="info-panel">
@@ -2839,6 +2940,9 @@ function App() {
               </div>
             </section>
           </div>
+
+            </>
+          )}
 
           <footer className="footer">
             DevOps Command Center
