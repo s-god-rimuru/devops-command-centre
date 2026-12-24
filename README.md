@@ -189,6 +189,8 @@ export DCC_DB_USERNAME="dcc_app"
 read -s -p "DCC MySQL password: " DCC_DB_PASSWORD
 echo
 export DCC_DB_PASSWORD
+export DCC_OIDC_ISSUER_URI="https://identity.example.internal/realms/dcc"
+export DCC_OIDC_AUDIENCE="dcc-api"
 
 mvn clean test
 mvn spring-boot:run
@@ -203,6 +205,17 @@ curl -sS http://localhost:8080/api/v1/system/health | jq .
 ```
 
 ### 4. Start the frontend
+
+Configure the frontend with the same OIDC provider. Register the frontend callback and post-logout URLs with the provider (both default to the Vite origin):
+
+```bash
+export VITE_OIDC_AUTHORITY="https://identity.example.internal/realms/dcc"
+export VITE_OIDC_CLIENT_ID="dcc-dashboard"
+export VITE_OIDC_REDIRECT_URI="http://localhost:5173"
+export VITE_OIDC_POST_LOGOUT_REDIRECT_URI="http://localhost:5173"
+```
+
+The provider must issue access tokens for the `dcc-api` audience. Include a `roles` claim in access tokens and assign `DCC_ADMIN` only to operators who may acknowledge alerts or change alert rules. All authenticated users may read dashboard data. Agent, Kubernetes collector, and supply-chain ingestion remain credential-authenticated independently of dashboard OIDC.
 
 In another terminal:
 
@@ -357,7 +370,7 @@ Before committing:
 
 DCC is still a PoC and must be deployed accordingly.
 
-- **Authentication/RBAC:** Agent ingestion endpoints use agent credentials, and external integration tokens remain backend-side. However, the current DCC dashboard read/admin APIs do not yet have complete OIDC/RBAC enforcement. Do not expose the DCC API or dashboard directly to the public internet or untrusted networks.
+- **Authentication/RBAC:** Dashboard APIs require an OIDC access token issued by `DCC_OIDC_ISSUER_URI` with the configured `DCC_OIDC_AUDIENCE`. Reads require an authenticated user; dashboard mutations require the `DCC_ADMIN` role in the token's `roles` claim. Health checks are public. Agent, Kubernetes collector, and supply-chain ingestion endpoints use their own enrollment or service credentials. Configure HTTPS and restrict network access to the dashboard and API.
 - **Audit:** Alert acknowledgement and administrative changes are not yet backed by a complete identity-grade audit trail.
 - **GitLab/Argo CD/Zot:** Current integrations are read-only. Pipeline history persistence, webhooks, security-gate attestations, image promotion workflows, and deployment actions are not included yet.
 - **Network observability:** Interface counters and rates are available. Configured RTT/packet-loss/DNS probes, WireGuard tunnel monitoring, and SNMP-based network-device monitoring are not yet included in this DCC module.

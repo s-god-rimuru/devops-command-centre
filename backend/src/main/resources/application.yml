@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: devops-command-center
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${DCC_OIDC_ISSUER_URI}
 
   datasource:
     url: ${DCC_DB_URL}
@@ -34,3 +39,5 @@ management:
 dcc:
   api:
     version: v1
+  security:
+    audience: ${DCC_OIDC_AUDIENCE:dcc-api}

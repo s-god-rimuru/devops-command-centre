@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import axios from 'axios'
 import ReactECharts from 'echarts-for-react'
 import type { EChartsOption } from 'echarts'
+import { useAuth } from './auth-context'
 import {
   Activity,
   Cpu,
@@ -452,6 +453,7 @@ const pageMetadata: Record<WorkspacePage, { title: string; eyebrow: string; desc
 }
 
 function App() {
+  const { signOut } = useAuth()
   const validPages: WorkspacePage[] = ['overview', 'agents', 'infrastructure', 'alerts', 'kubernetes', 'delivery', 'security']
   const [activePage, setActivePage] = useState<WorkspacePage>(() => {
     const initial = window.location.hash.replace('#', '') as WorkspacePage
@@ -1568,7 +1570,9 @@ function App() {
               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
               <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
             </button>
-            <div className="avatar" title="DCC operator">D</div>
+            <button className="sign-out-button" type="button" onClick={() => void signOut()}>
+              Sign out
+            </button>
           </div>
         </header>
 
